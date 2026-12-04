@@ -11,7 +11,8 @@ import {useFocusEffect} from "expo-router/react-navigation"
 import {useRouter} from 'expo-router'
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Alert} from 'react-native'
+import {Alert, Pressable} from 'react-native'
+import {ThemedText as Text} from '@/components/ThemedText'
 import MessagesThread from './[playerId]/index'
 
 export default function MessagesScreen() {
@@ -109,6 +110,11 @@ export default function MessagesScreen() {
       thread.sender_nickname ||
       ''
 
+    const conversationId = thread.conversation_id || thread.id
+    if (conversationId) {
+      router.push(`/messages/c/${conversationId}` as any)
+      return
+    }
     if (!threadId) return
 
     if (isRegular) {
@@ -139,10 +145,19 @@ export default function MessagesScreen() {
   }, [isRegular])
 
   const handleThreadDelete = (thread: Thread) => {
+    const conversationId = thread.conversation_id || thread.id
+    if (conversationId) {
+      void account.PostConversation(conversationId, {action: 'hide'})
+      const next = threads.filter(
+        t => (t.conversation_id || t.id) !== conversationId,
+      )
+      setThreads(next)
+      dispatch({type: 'SET_MESSAGE_THREADS', payload: next})
+      return
+    }
     const otherPlayerId = thread.other_player_id
     if (otherPlayerId == null) return
     const next = threads.filter(t => t.other_player_id !== otherPlayerId)
-    // setThreads(next)
     account.DeleteThread(otherPlayerId)
     dispatch({type: 'SET_MESSAGE_THREADS', payload: next})
   }
@@ -233,6 +248,10 @@ export default function MessagesScreen() {
   }
 
   const list = (
+    <>
+    <Pressable onPress={() => router.push('/messages/assistant' as any)} style={{paddingHorizontal: 16, paddingVertical: 8}}>
+      <Text className="text-blue-500">Assistant</Text>
+    </Pressable>
     <Messages
       threads={threads}
       loading={loading}
@@ -243,6 +262,7 @@ export default function MessagesScreen() {
       onDeleteAllThreads={handleDeleteAllThreads}
       footerBusy={footerBusy}
     />
+    </>
   )
 
   return (

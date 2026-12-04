@@ -6,11 +6,12 @@ import {ActivityIndicator, Pressable, View} from 'react-native'
 
 export const STANDARD_MESSAGE_EMOJIS = [
   '👍',
-  '❤️',
-  '😂',
+  '😎',
+  '😍',
+  '😠',
+  '🥺',
+  '😭',
   '😮',
-  '😢',
-  '🙏',
 ] as const
 
 export type MessageReactionSummary = {

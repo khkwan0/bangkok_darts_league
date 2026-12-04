@@ -28,6 +28,14 @@ export default function MessagesLayout() {
         options={{headerShown: true, title: t('messages')}}
       />
       <Stack.Screen
+        name="c/[conversationId]"
+        options={{headerShown: true, title: t('messages')}}
+      />
+      <Stack.Screen
+        name="assistant"
+        options={{headerShown: true, title: t('messages')}}
+      />
+      <Stack.Screen
         name="threadId/index"
         options={{headerShown: true, title: t('messages')}}
       />

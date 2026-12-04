@@ -341,6 +341,17 @@ function RootLayout() {
             remoteMessage?.notification?.title ||
             ''
 
+          const conversationId = parseInt(
+            String(remoteMessage?.data?.conversationId || '0'),
+            10,
+          )
+          if (conversationId) {
+            router.push('/messages' as any)
+            setTimeout(() => {
+              router.push(`/messages/c/${conversationId}` as any)
+            }, 200)
+            return
+          }
           if (fromPlayerId) {
             // First navigate to messages tab to ensure it's in the stack
             // This ensures the messages list screen is in the navigation stack

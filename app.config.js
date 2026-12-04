@@ -55,6 +55,13 @@ function applyEnvConfig(expo) {
 
   // Always last: Sentry rewrites its upload phase on every prebuild; this
   // replaces the bare-`node` wrapper that breaks under Xcode's PATH.
+  plugins.push([
+    'expo-audio',
+    {
+      microphonePermission:
+        'Allow $(PRODUCT_NAME) to record voice messages.',
+    },
+  ])
   plugins.push(SENTRY_NODE_ENV_PLUGIN)
 
   const ios = {...expo.ios}

@@ -519,6 +519,71 @@ export const useAccount = () => {
     }
   }
 
+  async function GetConversations(archived = false) {
+    try {
+      return await Get(`/message/conversations?archived=${archived ? '1' : '0'}`)
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function OpenConversation(conversationId, before) {
+    try {
+      const query = before ? `?before=${before}` : ''
+      return await Get(`/message/conversations/${conversationId}${query}`)
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function PostConversation(conversationId, body) {
+    try {
+      return await Post(`/message/conversations/${conversationId}`, body)
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function UploadChatFile(uri, name, mime) {
+    try {
+      const token = await AsyncStorage.getItem('jwt')
+      if (!token || !uri) return {status: 'error'}
+      let apiDomain = (config.apiUrl || '').replace(/\/$/, '')
+      try {
+        const saved = await AsyncStorage.getItem('api_url')
+        if (saved && saved.trim()) apiDomain = saved.replace(/\/$/, '')
+      } catch {
+        // ignore
+      }
+      const data = new FormData()
+      data.append('file', new File(uri))
+      const res = await fetch(apiDomain + '/message/attachments', {
+        method: 'POST',
+        body: data,
+        headers: {
+          ...leagueRequestHeaders(),
+          Authorization: 'Bearer ' + token,
+        },
+      })
+      return await res.json()
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function EnsureDirectConversation(playerId) {
+    try {
+      return await Post('/message/conversations', {kind: 'direct', playerId})
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
   async function SendMessage(
     senderId,
     recipientId,
@@ -766,6 +831,11 @@ export const useAccount = () => {
     DeleteThread,
     FetchUser,
     GetMessageConversation,
+    GetConversations,
+    OpenConversation,
+    PostConversation,
+    EnsureDirectConversation,
+    UploadChatFile,
     GetMessageThreads,
     GetMessages,
     GetMessageHistory,

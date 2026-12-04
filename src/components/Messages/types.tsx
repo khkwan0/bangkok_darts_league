@@ -37,6 +37,11 @@ export interface Thread {
   other_player_firstname?: string
   other_player_lastname?: string
   other_player_profile_picture?: string
+  conversation_id?: number
+  kind?: string
+  pinned?: boolean
+  muted?: boolean
+  archived?: boolean
 }
 
 export interface MessagesProps {
