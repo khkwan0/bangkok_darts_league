@@ -8,6 +8,7 @@ import {
 } from '@/lib/liveCardScore'
 import {useLiveCardScore} from '@/context/LiveCardScoresContext'
 import {ThemedText as Text} from '@/components/ThemedText'
+import {MatchAvailability} from '@/components/upcoming/MatchAvailability'
 import CupMatchBanner, {
   formatCupBannerLabel,
   getCupTierTheme,
@@ -247,6 +248,7 @@ export default function MatchCard({
   idx,
   embedded = false,
   scoresheetPathname = '/Match',
+  showAvailability = false,
 }: {
   matchInfo: MatchInfoDataType
   idx: number
@@ -256,6 +258,8 @@ export default function MatchCard({
   embedded?: boolean
   /** Route for the scoresheet Link (Settings stack needs its own path). */
   scoresheetPathname?: string
+  /** Asks whether this player can make the next match. */
+  showAvailability?: boolean
 }) {
   const router = useRouter()
   const {t} = useTranslation()
@@ -807,6 +811,20 @@ export default function MatchCard({
             }
           />
         </View>
+
+        {showAvailability ? (
+          <View style={{paddingHorizontal: pad}}>
+            <MatchAvailability
+              matchId={Number(matchInfo.match_id) || 0}
+              date={matchInfo.date}
+              accent={accent}
+              textColor={theme.text}
+              mutedColor={theme.textSecondary}
+              borderColor={theme.boardBorder}
+              surfaceColor={theme.boardBg}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.actions}>
           <Pressable

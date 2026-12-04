@@ -4,6 +4,7 @@ import MatchCard from '@/components/upcoming/MatchCard'
 import MatchCardOld from '@/components/upcoming/MatchCardOld'
 import {useLeagueContext} from '@/context/LeagueContext'
 import {useIsRegularLayout} from '@/hooks/useLayoutMode'
+import {useNetwork} from '@/hooks/useNetwork'
 import {BANGKOK_ZONE, nowInBangkok, toBangkok} from '@/lib/bangkokTime'
 import {
   getMatchDisplayDate,
@@ -53,6 +54,15 @@ export type CalendarFixture = {
 }
 
 type IndexedMatch = {index: number; match: CalendarFixture}
+
+export type CupPlayDate = {
+  date: string
+  tournament_id: number
+  tournament_name: string
+  round: number | null
+  stage_label: string | null
+  source: 'empty_shell' | 'cup_week' | 'planned' | 'scheduled'
+}
 
 type Props = {
   fixtures: CalendarFixture[]
@@ -159,7 +169,21 @@ export default function MatchesCalendar({
   scoresheetPathname = '/Match',
 }: Props) {
   const {t, i18n} = useTranslation()
+  const {Get} = useNetwork()
   const {state} = useLeagueContext()
+  const [cupMarkers, setCupMarkers] = React.useState<CupPlayDate[]>([])
+
+  React.useEffect(() => {
+    let cancelled = false
+    Get('/matches/cup-dates')
+      .then(res => {
+        if (!cancelled && Array.isArray(res)) setCupMarkers(res)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [refreshing])
   const colorScheme = useColorScheme()
   const isDark = colorScheme === 'dark'
   const locale = i18n.language?.startsWith('th')
@@ -256,6 +280,18 @@ export default function MatchesCalendar({
   }, [locale])
 
   const selectedMatches = byDay.get(selectedKey) ?? []
+  const selectedCup = React.useMemo(() => {
+    const present = new Set(
+      selectedMatches
+        .filter(item => isCup(item.match))
+        .map(item => Number(item.match.tournament_id)),
+    )
+    return cupMarkers.filter(
+      marker =>
+        marker.date === selectedKey &&
+        (marker.tournament_id === 0 || !present.has(marker.tournament_id)),
+    )
+  }, [cupMarkers, selectedKey, selectedMatches])
   const selectedLabel = React.useMemo(() => {
     const dt = DateTime.fromISO(selectedKey, {zone: BANGKOK_ZONE}).setLocale(
       locale,
@@ -370,17 +406,18 @@ export default function MatchesCalendar({
           {week.map(day => {
             const key = day.toFormat('yyyy-MM-dd')
             const items = byDay.get(key) ?? []
+            const dayCup = cupMarkers.some(marker => marker.date === key)
             const inMonth = day.hasSame(visibleMonth, 'month')
             const selected = key === selectedKey
             const isToday = key === todayKey
-            const hasCup = items.some(item => isCup(item.match))
+            const hasCup = dayCup || items.some(item => isCup(item.match))
             const count = items.length
             return (
               <Pressable
                 key={key}
                 accessibilityRole="button"
                 accessibilityState={{selected}}
-                accessibilityLabel={`${day.setLocale(locale).toLocaleString(DateTime.DATE_MED)}, ${count} ${count === 1 ? t('match') : t('matches')}`}
+                accessibilityLabel={`${day.setLocale(locale).toLocaleString(DateTime.DATE_MED)}, ${count} ${count === 1 ? t('match') : t('matches')}${hasCup ? `, ${t('cup_play')}` : ''}`}
                 onPress={() => selectDay(day)}
                 style={{
                   flex: 1,
@@ -396,7 +433,11 @@ export default function MatchesCalendar({
                       ? isDark
                         ? '#2A1230'
                         : '#F6EEF7'
-                      : 'transparent',
+                      : dayCup
+                        ? isDark
+                          ? '#3A2A12'
+                          : '#FFF7ED'
+                        : 'transparent',
                   opacity: inMonth ? 1 : 0.38,
                 }}>
                 <Text
@@ -422,7 +463,9 @@ export default function MatchesCalendar({
                       borderRadius: 999,
                       backgroundColor: selected
                         ? 'rgba(255,255,255,0.22)'
-                        : ACCENT,
+                        : hasCup
+                          ? '#D97706'
+                          : ACCENT,
                       alignItems: 'center',
                     }}>
                     <Text
@@ -434,6 +477,17 @@ export default function MatchesCalendar({
                       {count > 9 ? '9+' : String(count)}
                     </Text>
                   </View>
+                ) : dayCup ? (
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      marginTop: 2,
+                      fontSize: 9,
+                      fontWeight: '700',
+                      color: selected ? '#FDE68A' : '#D97706',
+                    }}>
+                    {t('cup')}
+                  </Text>
                 ) : (
                   <View style={{height: 14, marginTop: 2}} />
                 )}
@@ -485,7 +539,21 @@ export default function MatchesCalendar({
         }}>
         {selectedLabel}
       </Text>
-      {selectedMatches.length === 0 ? (
+      {selectedCup.map(marker => (
+        <CupPlayNote
+          key={`${marker.date}-${marker.tournament_id}-${marker.round ?? ''}-${marker.stage_label ?? ''}-${marker.source}`}
+          isDark={isDark}
+          inset={useSplit}
+          title={t('cup_play')}
+          detail={cupMarkerDetail(marker, t)}
+          note={
+            marker.source === 'scheduled'
+              ? t('cup_play_scheduled')
+              : t('cup_fixtures_tbd')
+          }
+        />
+      ))}
+      {selectedMatches.length === 0 && selectedCup.length === 0 ? (
         <Text
           style={{
             color: mutedColor,
@@ -591,6 +659,64 @@ export default function MatchesCalendar({
   )
 }
 
+function cupMarkerDetail(
+  marker: CupPlayDate,
+  t: (key: string, opts?: {round: number}) => string,
+): string {
+  const parts = [marker.tournament_name]
+  if (marker.stage_label) parts.push(marker.stage_label)
+  if (marker.round != null) parts.push(t('cup_round', {round: marker.round}))
+  return parts.filter(Boolean).join(' · ')
+}
+
+function CupPlayNote({
+  isDark,
+  inset,
+  title,
+  detail,
+  note,
+}: {
+  isDark: boolean
+  inset: boolean
+  title: string
+  detail: string
+  note: string
+}) {
+  return (
+    <View
+      style={{
+        marginHorizontal: inset ? 16 : 0,
+        marginBottom: 10,
+        borderRadius: 12,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: '#D97706',
+        backgroundColor: isDark ? '#3A2A12' : '#FFF7ED',
+      }}>
+      <View
+        style={{
+          backgroundColor: '#D97706',
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+        }}>
+        <Text style={{color: '#FFFFFF', fontWeight: '700'}}>{title}</Text>
+      </View>
+      <View style={{paddingHorizontal: 12, paddingVertical: 10}}>
+        <Text
+          style={{
+            color: isDark ? '#FDE68A' : '#92400E',
+            fontWeight: '600',
+          }}>
+          {detail}
+        </Text>
+        <Text style={{color: isDark ? '#FCD34D' : '#B45309', marginTop: 4}}>
+          {note}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 function NavButton({
   icon,
   label,
@@ -651,6 +777,7 @@ function DayMatchCard({
         handlePress={onOpenMatch}
         embedded
         scoresheetPathname={scoresheetPathname}
+        showAvailability
       />
     )
   }
@@ -660,6 +787,7 @@ function DayMatchCard({
       idx={index}
       handlePress={onOpenMatch}
       scoresheetPathname={scoresheetPathname}
+      showAvailability
     />
   )
 }

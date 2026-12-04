@@ -2,18 +2,21 @@ import {useNetwork} from '@/hooks/useNetwork'
 import {useStatsScope} from '@/context/StatsScopeContext'
 
 const seasonQuery = seasonId => (seasonId != null ? '&season=' + seasonId : '')
+const teamQuery = teamId =>
+  teamId != null && teamId !== '' ? '&team=' + encodeURIComponent(teamId) : ''
 const scopeQuery = scope => (scope ? '&scope=' + scope : '')
 
 export const useSeason = () => {
   const {Get} = useNetwork()
   const {scope} = useStatsScope()
 
-  const GetDoublesStats = async (playerId, seasonId = null) => {
+  const GetDoublesStats = async (playerId, seasonId = null, teamId = null) => {
     try {
       const stats = await Get(
         '/stats/doubles?playerid=' +
           playerId +
           seasonQuery(seasonId) +
+          teamQuery(teamId) +
           scopeQuery(scope),
       )
       return stats
@@ -23,12 +26,13 @@ export const useSeason = () => {
     }
   }
 
-  const GetMatchPerformance = async (playerId, seasonId = null) => {
+  const GetMatchPerformance = async (playerId, seasonId = null, teamId = null) => {
     try {
       const stats = await Get(
         '/stats/match?playerid=' +
           playerId +
           seasonQuery(seasonId) +
+          teamQuery(teamId) +
           scopeQuery(scope),
       )
       return stats
@@ -69,12 +73,13 @@ export const useSeason = () => {
     }
   }
 
-  const GetPlayerStats = async (playerId, seasonId = null) => {
+  const GetPlayerStats = async (playerId, seasonId = null, teamId = null) => {
     try {
       const stats = await Get(
         '/stats?playerid=' +
           playerId +
           seasonQuery(seasonId) +
+          teamQuery(teamId) +
           scopeQuery(scope),
       )
       return stats

@@ -8,10 +8,11 @@ import {
   winRatePercent,
   WinRateBar,
 } from '@/components/PlayerStatistics/statUi'
+import {StickyChipRow} from '@/components/StickyChipRow'
 import StatsScopeChips from '@/components/Statistics/StatsScopeChips'
 import {Colors} from '@/constants/Colors'
 import {useStatsScope} from '@/context/StatsScopeContext'
-import {useTeams} from '@/hooks'
+import {useLeague, useTeams} from '@/hooks'
 import {useTabListContentContainerStyle} from '@/hooks/useTabListContentContainerStyle'
 import {ExpandablePlayerPhoto} from '@/components/ExpandablePlayerPhoto'
 import config from '@/config'
@@ -348,7 +349,21 @@ export default function TeamInternal({
   teamName: string
 }) {
   const teams = useTeams()
+  const league = useLeague()
   const {scope} = useStatsScope()
+  const [allSeasons, setAllSeasons] = React.useState(false)
+  const [statsTeamId, setStatsTeamId] = React.useState(teamId)
+  const [lineage, setLineage] = React.useState<
+    {
+      season_id: number
+      team_id: number
+      season_name: string
+      short_name?: string
+      team_name?: string
+      team_short_name?: string
+      is_active?: boolean
+    }[]
+  >([])
   const {t} = useTranslation()
   const navigation = useNavigation()
   const [stats, setStats] = React.useState<PlayerStat[]>([])
@@ -366,7 +381,9 @@ export default function TeamInternal({
     setLoading(true)
     setError(false)
     try {
-      const res = (await teams.GetTeamInternalStats(teamId)) as {
+      const res = (await teams.GetTeamInternalStats(allSeasons ? teamId : statsTeamId, {
+        lineage: allSeasons,
+      })) as {
         status?: string
         data?: any[]
       }
@@ -401,10 +418,48 @@ export default function TeamInternal({
   }
 
   React.useEffect(() => {
+    if (!allSeasons) setStatsTeamId(teamId)
+  }, [teamId, allSeasons])
+
+  React.useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const rows = await league.GetTeamSeasonLineage(teamId)
+      if (cancelled) return
+      setLineage(Array.isArray(rows) ? rows : [])
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamId])
+
+  const seasonChips = React.useMemo(() => {
+    const bySeason = new Map<number, (typeof lineage)[number]>()
+    for (const entry of lineage) {
+      const seasonId = Number(entry.season_id)
+      if (!Number.isFinite(seasonId) || seasonId <= 0) continue
+      const prev = bySeason.get(seasonId)
+      if (
+        !prev ||
+        Number(entry.team_id) === Number(statsTeamId) ||
+        (entry.is_active && Number(prev.team_id) !== Number(statsTeamId))
+      ) {
+        bySeason.set(seasonId, entry)
+      }
+    }
+    return Array.from(bySeason.values()).sort((a, b) => a.season_id - b.season_id)
+  }, [lineage, statsTeamId])
+
+  const selectedSeasonId =
+    seasonChips.find(entry => Number(entry.team_id) === Number(statsTeamId))
+      ?.season_id ?? null
+
+  React.useEffect(() => {
     if (teamId) {
       getTeamInternalStats()
     }
-  }, [scope, teamId])
+  }, [scope, teamId, statsTeamId, allSeasons])
 
   React.useEffect(() => {
     navigation.setOptions({
@@ -437,6 +492,25 @@ export default function TeamInternal({
       ListHeaderComponent={
         <View style={{paddingHorizontal: 16, paddingTop: 4}}>
           <StatsScopeChips />
+          <StickyChipRow
+            allLabel={t('all')}
+            allSelected={allSeasons}
+            onSelectAll={() => setAllSeasons(true)}
+            chips={seasonChips.map(entry => ({
+              id: entry.season_id,
+              label: entry.short_name || entry.season_name,
+              mark: entry.is_active,
+            }))}
+            selectedId={selectedSeasonId}
+            onSelect={seasonId => {
+              const entry = seasonChips.find(
+                row => Number(row.season_id) === Number(seasonId),
+              )
+              if (!entry) return
+              setAllSeasons(false)
+              setStatsTeamId(Number(entry.team_id))
+            }}
+          />
           <SortChips sortOption={sortOption} onChange={setSortOption} />
           {loading ? (
             <ActivityIndicator style={{marginBottom: 12}} color="#0a7ea4" />

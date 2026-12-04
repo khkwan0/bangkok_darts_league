@@ -23,6 +23,8 @@ export function useTournaments() {
 
   const getBracket = async id => Get(`/tournaments/${id}/bracket`)
 
+  const getMyCupPath = async id => Get(`/tournaments/${id}/my-path`)
+
   const getCompletedMatches = async id =>
     Get(`/tournaments/${id}/matches?status=completed`)
 
@@ -138,6 +140,7 @@ export function useTournaments() {
   return {
     list,
     getBracket,
+    getMyCupPath,
     getCompletedMatches,
     adminList,
     adminGet,

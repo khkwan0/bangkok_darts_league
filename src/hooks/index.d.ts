@@ -29,8 +29,9 @@ export interface League {
   ): Promise<Team[]>
   GetPlayerTeamsForSeason(
     playerId: number,
-    season?: number | null,
-  ): Promise<{id: number}[]>
+    season?: number | string | null,
+    options?: {includeInactive?: boolean},
+  ): Promise<{id: number; name?: string; short_name?: string}[]>
   GetTeamSeasonLineage(teamId: number): Promise<
     {
       season_id: number
@@ -149,7 +150,10 @@ export interface Teams {
     playerId: number,
   ): Promise<{status: string}>
   GetTeamStats(teamId: number): Promise<TeamStats>
-  GetTeamInternalStats(teamId: number): Promise<TeamStats>
+  GetTeamInternalStats(
+    teamId: number,
+    options?: {lineage?: boolean},
+  ): Promise<TeamStats>
   GetTeamInfo(teamId: number): Promise<{status: string; data?: any}>
   UpdateTeamNames(
     teamId: number,

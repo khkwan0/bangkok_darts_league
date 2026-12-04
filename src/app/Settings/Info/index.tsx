@@ -43,7 +43,7 @@ export default function Info() {
   const router = useRouter()
   const [rules, setRules] = React.useState<{section: string}[]>([])
   const league = useLeague()
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
   const {colors} = useTheme()
   const navigation = useNavigation()
 
@@ -65,7 +65,7 @@ export default function Info() {
   }
   React.useEffect(() => {
     GetRules()
-  }, [])
+  }, [i18n.language])
 
   const sections = React.useMemo(() => {
     const seen = new Set<string>()

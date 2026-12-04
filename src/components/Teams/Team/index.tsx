@@ -3,7 +3,7 @@ import {ThemedText as Text} from '@/components/ThemedText'
 import TeamNameEdit from '@/components/Teams/TeamNameEdit'
 import TeamLogoEdit from '@/components/Teams/TeamLogoEdit'
 import MergeRosterHint from '@/components/MergeRosterHint'
-import {MiniSeasonChips} from '@/components/mini-leagues/MiniSeasonChips'
+import {StickyChipRow} from '@/components/StickyChipRow'
 import config from '@/config'
 import {LeagueContextType, useLeagueContext} from '@/context/LeagueContext'
 import {isLeagueAdmin} from '@/lib/isLeagueAdmin'
@@ -552,14 +552,26 @@ export default function TeamMembers({teamId, seasonId}: TeamMembersProps) {
           <>
             {lineage.length > 1 ? (
               <View className="mb-3">
-                <MiniSeasonChips
-                  seasons={lineage.map(l => ({
+                <StickyChipRow
+                  allLabel={t('all')}
+                  allSelected={false}
+                  onSelectAll={() => {
+                    router.push({
+                      pathname: './Team/Internal',
+                      params: {
+                        params: JSON.stringify({
+                          teamId: _teamId,
+                          teamName: teamData.name,
+                        }),
+                      },
+                    })
+                  }}
+                  chips={lineage.map(l => ({
                     id: l.season_id,
-                    name: l.season_name,
-                    short_name: l.short_name || l.season_name,
-                    is_active: l.is_active,
+                    label: l.short_name || l.season_name,
+                    mark: l.is_active,
                   }))}
-                  seasonId={selectedSeasonId}
+                  selectedId={selectedSeasonId}
                   onSelect={handleSelectSeason}
                 />
               </View>

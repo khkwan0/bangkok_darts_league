@@ -24,7 +24,12 @@ const Rule = (props: RuleProps) => {
       </RNView>
       <View className="mt-3 pl-11">
         <Text className="leading-6 text-base opacity-80">
-          {props.rule.rule.replace(/<[^>]+>/g, '')}
+          {props.rule.rule
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/p>/gi, '\n')
+            .replace(/<[^>]+>/g, '')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim()}
         </Text>
       </View>
     </View>

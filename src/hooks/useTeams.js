@@ -58,11 +58,14 @@ export const useTeams = () => {
     }
   }
 
-  const GetTeamInternalStats = async teamId => {
+  const GetTeamInternalStats = async (teamId, options = {}) => {
     try {
       if (teamId) {
+        const params = new URLSearchParams()
+        params.set('scope', scope)
+        if (options.lineage) params.set('lineage', 'all')
         const res = await Get(
-          '/stats/team/players/internal/' + teamId + '?scope=' + scope,
+          '/stats/team/players/internal/' + teamId + '?' + params.toString(),
         )
         return res
       } else {

@@ -13,7 +13,7 @@ import {
 } from '@/components/PlayerStatistics/statUi'
 import PlayerAchievementsList from '@/components/PlayerAchievementsList'
 import StatsScopeChips from '@/components/Statistics/StatsScopeChips'
-import {MiniSeasonChips} from '@/components/mini-leagues/MiniSeasonChips'
+import {StickyChipRow, teamChipLabel} from '@/components/StickyChipRow'
 import {ExpandablePlayerPhoto} from '@/components/ExpandablePlayerPhoto'
 import config from '@/config'
 import {useLeagueContext} from '@/context/LeagueContext'
@@ -61,6 +61,9 @@ type SeasonTeam = {
   id: number
   name?: string
   short_name?: string
+  season_id?: number
+  season_name?: string
+  season_short_name?: string | null
 }
 
 type StatBucket = {
@@ -118,6 +121,9 @@ export default function PlayerStatistics({
     null,
   )
   const [seasonTeams, setSeasonTeams] = useState<SeasonTeam[]>([])
+  const [allSeasons, setAllSeasons] = useState(false)
+  const [teamFilter, setTeamFilter] = useState<number | null>(null)
+  const [frameTeams, setFrameTeams] = useState<SeasonTeam[]>([])
   const {getPlayerAchievements} = useAchievements()
   const {t, i18n} = useTranslation()
   const colors = useStatColors()
@@ -149,7 +155,11 @@ export default function PlayerStatistics({
 
   async function GetStats() {
     try {
-      const res = await season.GetPlayerStats(playerInfo.player_id, pastSeasonId)
+      const res = await season.GetPlayerStats(
+        playerInfo.player_id,
+        allSeasons ? 'all' : pastSeasonId,
+        allSeasons ? teamFilter : null,
+      )
       return res
     } catch (e) {
       console.log(e)
@@ -161,7 +171,8 @@ export default function PlayerStatistics({
     try {
       const res = await season.GetDoublesStats(
         playerInfo.player_id,
-        pastSeasonId,
+        allSeasons ? 'all' : pastSeasonId,
+        allSeasons ? teamFilter : null,
       )
       return res
     } catch (e) {
@@ -174,7 +185,8 @@ export default function PlayerStatistics({
     try {
       const res = await season.GetMatchPerformance(
         playerInfo.player_id,
-        pastSeasonId,
+        allSeasons ? 'all' : pastSeasonId,
+        allSeasons ? teamFilter : null,
       )
       return res
     } catch (e) {
@@ -196,7 +208,7 @@ export default function PlayerStatistics({
         setIsRefreshing(false)
       }
     })()
-  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope])
+  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope, allSeasons, teamFilter])
 
   React.useEffect(() => {
     ;(async () => {
@@ -211,7 +223,7 @@ export default function PlayerStatistics({
         setIsRefreshing(false)
       }
     })()
-  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope])
+  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope, allSeasons, teamFilter])
 
   React.useEffect(() => {
     ;(async () => {
@@ -226,7 +238,7 @@ export default function PlayerStatistics({
         setIsRefreshing(false)
       }
     })()
-  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope])
+  }, [playerInfo.player_id, isRefreshing, pastSeasonId, scope, allSeasons, teamFilter])
 
   React.useEffect(() => {
     let cancelled = false
@@ -251,7 +263,7 @@ export default function PlayerStatistics({
   React.useEffect(() => {
     let cancelled = false
     ;(async () => {
-      if (!playerInfo.player_id || seasonId == null) {
+      if (!playerInfo.player_id || seasonId == null || allSeasons) {
         setSeasonTeams([])
         return
       }
@@ -272,7 +284,36 @@ export default function PlayerStatistics({
     return () => {
       cancelled = true
     }
-  }, [playerInfo.player_id, seasonId])
+  }, [playerInfo.player_id, seasonId, allSeasons])
+
+  React.useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      if (!playerInfo.player_id || !allSeasons) {
+        if (!allSeasons) setFrameTeams([])
+        return
+      }
+      const rows = await league.GetPlayerTeamsForSeason(
+        playerInfo.player_id,
+        'all',
+      )
+      if (cancelled) return
+      const teams = (Array.isArray(rows) ? rows : [])
+        .map((team: SeasonTeam) => ({
+          id: Number(team.id),
+          name: team.name ? String(team.name) : undefined,
+          short_name: team.short_name ? String(team.short_name) : undefined,
+          season_name: team.season_name,
+          season_short_name: team.season_short_name,
+        }))
+        .filter(team => Number.isFinite(team.id) && team.id > 0)
+      setFrameTeams(teams)
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerInfo.player_id, allSeasons, scope])
 
   const nationalityName =
     (i18n.language?.startsWith('th')
@@ -399,11 +440,47 @@ export default function PlayerStatistics({
       </Surface>
 
       <StatsScopeChips />
-      <MiniSeasonChips
-        seasons={seasons}
-        seasonId={seasonId}
-        onSelect={setSeasonId}
+      <StickyChipRow
+        allLabel={t('all')}
+        allSelected={allSeasons}
+        onSelectAll={() => {
+          setAllSeasons(true)
+          setTeamFilter(null)
+        }}
+        chips={seasons.map(seasonRow => ({
+          id: seasonRow.id,
+          label: seasonRow.short_name || seasonRow.name,
+          mark: seasonRow.is_active,
+        }))}
+        selectedId={allSeasons ? null : seasonId}
+        onSelect={id => {
+          setAllSeasons(false)
+          setTeamFilter(null)
+          setSeasonId(id)
+        }}
       />
+      {allSeasons && frameTeams.length > 0 ? (
+        <StickyChipRow
+          allLabel={t('all')}
+          allSelected={teamFilter == null}
+          onSelectAll={() => setTeamFilter(null)}
+          chips={frameTeams.map(team => ({
+            id: team.id,
+            label: teamChipLabel(
+              {
+                name: team.name,
+                short_name: team.short_name,
+                season_name: team.season_name,
+                season_short_name: team.season_short_name,
+              },
+              frameTeams,
+            ),
+          }))}
+          selectedId={teamFilter}
+          onSelect={setTeamFilter}
+          minChips={1}
+        />
+      ) : null}
       {seasonTeams.length > 0 ? (
         <RNView style={{gap: 8, marginBottom: 12}}>
           {seasonTeams.map(team => {
@@ -478,9 +555,11 @@ export default function PlayerStatistics({
 
       <SectionTitle
         label={
-          pastSeasonId != null && selectedSeason
-            ? selectedSeason.name
-            : 'season_performance'
+          allSeasons
+            ? 'all'
+            : pastSeasonId != null && selectedSeason
+              ? selectedSeason.name
+              : 'season_performance'
         }
       />
       {isLoading ? (
