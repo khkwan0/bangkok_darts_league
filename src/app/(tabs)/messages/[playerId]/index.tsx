@@ -187,6 +187,7 @@ function MessageLine({
         messageId={message.id}
         reactions={message.reactions ?? []}
         alignEnd={isUserMessage}
+        canReact={!isUserMessage}
         onReact={onReact}
       />
       {formattedTimestamp && (

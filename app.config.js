@@ -59,7 +59,17 @@ function applyEnvConfig(expo) {
     'expo-audio',
     {
       microphonePermission:
-        'Allow $(PRODUCT_NAME) to record voice messages.',
+        'Bangkok Darts League uses the microphone so you can record voice messages or convert speech to text in chat.',
+    },
+  ])
+  plugins.push([
+    'expo-speech-recognition',
+    {
+      microphonePermission:
+        'Bangkok Darts League uses the microphone so you can convert speech to text.',
+      speechRecognitionPermission:
+        'Bangkok Darts League uses speech recognition so you can dictate messages.',
+      androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'],
     },
   ])
   plugins.push(SENTRY_NODE_ENV_PLUGIN)

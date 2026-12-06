@@ -1,5 +1,10 @@
 import Button from '@/components/Button'
+import SpeechLevelMeter from '@/components/SpeechLevelMeter'
 import {usePreferredTimeZone} from '@/hooks/usePreferredTimeZone'
+import {
+  speechLangFromI18n,
+  useSpeechDictate,
+} from '@/hooks/useSpeechDictate'
 import {ChatMarkdown, markdownContainsTable} from '@/components/ChatMarkdown'
 import TextInput from '@/components/TextInput'
 import {ThemedText as Text} from '@/components/ThemedText'
@@ -126,13 +131,26 @@ export default function CueChat({agentScope = 'member'}: CueChatProps) {
   const threadsApiBase = isAdminChat
     ? ADMIN_AI_CHAT_THREADS_PATH
     : MEMBER_AI_CHAT_THREADS_PATH
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
   const router = useRouter()
   const pathname = usePathname()
   const headerIconColor = useThemeColor({}, 'text')
   const themeBackgroundColor = useThemeColor({}, 'background')
   const [messages, setMessages] = React.useState<ChatMessage[]>([])
   const [inputText, setInputText] = React.useState('')
+  const inputTextRef = React.useRef(inputText)
+  React.useEffect(() => {
+    inputTextRef.current = inputText
+  }, [inputText])
+  const {
+    listening: isDictating,
+    level: dictateLevel,
+    toggle: toggleDictate,
+  } = useSpeechDictate({
+    lang: speechLangFromI18n(i18n.language),
+    getBaseline: () => inputTextRef.current,
+    onTranscript: setInputText,
+  })
   const [agentActivity, setAgentActivity] =
     React.useState<AgentActivity | null>(null)
   const [isStreaming, setIsStreaming] = React.useState(false)
@@ -2002,18 +2020,31 @@ export default function CueChat({agentScope = 'member'}: CueChatProps) {
                   ))}
                 </ScrollView>
               ) : null}
+              {isDictating ? (
+                <View className="px-4 pt-1">
+                  <SpeechLevelMeter
+                    level={dictateLevel}
+                    activeColor={isDark ? '#60a5fa' : '#2563eb'}
+                    idleColor={isDark ? '#374151' : '#d1d5db'}
+                    label="Listening — speak now, then tap stop"
+                    LabelComponent={Text}
+                  />
+                </View>
+              ) : null}
               <View className="flex-row items-center px-4 py-2 gap-2">
                 {visionEnabled ? (
                   <TouchableOpacity
                     onPress={() => void pickImages()}
                     disabled={
                       !isInputEnabled ||
+                      isDictating ||
                       pendingImageUris.length >= AI_CHAT_IMAGE_MAX_PER_TURN
                     }
                     className="rounded-full p-3 bg-gray-200 dark:bg-gray-700"
                     style={{
                       opacity:
                         !isInputEnabled ||
+                        isDictating ||
                         pendingImageUris.length >= AI_CHAT_IMAGE_MAX_PER_TURN
                           ? 0.5
                           : 1,
@@ -2029,9 +2060,35 @@ export default function CueChat({agentScope = 'member'}: CueChatProps) {
                     )}
                   </TouchableOpacity>
                 ) : null}
+                <TouchableOpacity
+                  accessibilityLabel="Voice typing"
+                  onPress={() => void toggleDictate()}
+                  disabled={!isInputEnabled && !isDictating}
+                  className="rounded-full p-3 bg-gray-200 dark:bg-gray-700"
+                  style={{
+                    opacity: !isInputEnabled && !isDictating ? 0.5 : 1,
+                  }}>
+                  <Ionicons
+                    name={isDictating ? 'stop-circle' : 'mic-outline'}
+                    size={20}
+                    color={
+                      isDictating
+                        ? isDark
+                          ? '#60a5fa'
+                          : '#2563eb'
+                        : isDark
+                          ? '#93c5fd'
+                          : '#2563eb'
+                    }
+                  />
+                </TouchableOpacity>
                 <View style={{flex: 1, justifyContent: 'center'}}>
                   <TextInput
-                    placeholder={inputPlaceholder}
+                    placeholder={
+                      isDictating
+                        ? 'Listening… tap stop when done'
+                        : inputPlaceholder
+                    }
                     value={inputText}
                     onChangeText={setInputText}
                     onSubmitEditing={() => SendMessage()}
@@ -2052,19 +2109,19 @@ export default function CueChat({agentScope = 'member'}: CueChatProps) {
                 </View>
                 <TouchableOpacity
                   onPress={() => SendMessage()}
-                  disabled={!canSend}
+                  disabled={!canSend || isDictating}
                   className={`rounded-full p-3 ${
-                    canSend
+                    canSend && !isDictating
                       ? 'bg-blue-500 dark:bg-blue-600'
                       : 'bg-gray-300 dark:bg-gray-600'
                   }`}
                   style={{
-                    opacity: canSend ? 1 : 0.5,
+                    opacity: canSend && !isDictating ? 1 : 0.5,
                   }}>
                   <Ionicons
                     name="send"
                     size={20}
-                    color={canSend ? 'white' : 'gray'}
+                    color={canSend && !isDictating ? 'white' : 'gray'}
                   />
                 </TouchableOpacity>
               </View>

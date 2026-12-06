@@ -80,7 +80,8 @@ export function applyScoresheetThrow(
   teams: {homeTeamId: number; awayTeamId: number},
 ): FrameType {
   const points = Math.trunc(Number(visit.points) || 0)
-  if (points <= 0 || points > VISIT_MAX) return frame
+  // 0 is a valid visit (three misses); only reject negatives / over-max.
+  if (points < 0 || points > VISIT_MAX) return frame
   const side = visit.side === 'away' ? 'away' : 'home'
   const legIndex = Math.max(0, Math.trunc(Number(visit.legIndex) || 0))
   const playerIdx = Math.max(0, Math.trunc(Number(visit.playerIdx) || 0))
@@ -256,7 +257,7 @@ export function throwVisitsFromUndo(
     const visit = entry?.visit
     if (!visit) continue
     const points = Math.trunc(Number(visit.points) || 0)
-    if (points <= 0 || points > VISIT_MAX) continue
+    if (points < 0 || points > VISIT_MAX) continue
     const side = visit.side === 'away' ? 'away' : 'home'
     const bust = Boolean(visit.bust)
     out.push({

@@ -528,9 +528,12 @@ export const useAccount = () => {
     }
   }
 
-  async function OpenConversation(conversationId, before) {
+  async function OpenConversation(conversationId, before, after) {
     try {
-      const query = before ? `?before=${before}` : ''
+      const params = new URLSearchParams()
+      if (before) params.set('before', String(before))
+      if (after) params.set('after', String(after))
+      const query = params.toString() ? `?${params}` : ''
       return await Get(`/message/conversations/${conversationId}${query}`)
     } catch (e) {
       console.log(e)
@@ -547,7 +550,7 @@ export const useAccount = () => {
     }
   }
 
-  async function UploadChatFile(uri, name, mime) {
+  async function UploadChatFile(uri, name, mime, onProgress) {
     try {
       const token = await AsyncStorage.getItem('jwt')
       if (!token || !uri) return {status: 'error'}
@@ -558,26 +561,159 @@ export const useAccount = () => {
       } catch {
         // ignore
       }
+      const looksImage =
+        String(mime || '').startsWith('image/') ||
+        /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(String(name || uri))
+      let uploadUri = uri
+      // Chat attachments require a jpeg/png/gif/webp name+type; normalize photos
+      // (including HEIC) the same way avatar upload does.
+      if (looksImage) {
+        const jpeg = await manipulateAsync(uri, [], {
+          compress: 0.9,
+          format: SaveFormat.JPEG,
+        })
+        uploadUri = jpeg.uri
+      }
       const data = new FormData()
-      data.append('file', new File(uri))
-      const res = await fetch(apiDomain + '/message/attachments', {
-        method: 'POST',
-        body: data,
-        headers: {
-          ...leagueRequestHeaders(),
-          Authorization: 'Bearer ' + token,
-        },
+      data.append('file', new File(uploadUri))
+      const headers = {
+        ...leagueRequestHeaders(),
+        Authorization: 'Bearer ' + token,
+      }
+      if (typeof onProgress !== 'function') {
+        const res = await fetch(apiDomain + '/message/attachments', {
+          method: 'POST',
+          body: data,
+          headers,
+        })
+        const json = await res.json().catch(() => ({status: 'error'}))
+        if (!res.ok && !json?.status) {
+          return {status: 'error', error: json?.error || 'request_failed'}
+        }
+        return json
+      }
+      onProgress(0)
+      return await new Promise(resolve => {
+        const xhr = new XMLHttpRequest()
+        xhr.open('POST', apiDomain + '/message/attachments')
+        Object.entries(headers).forEach(([key, value]) => {
+          if (value != null && value !== '') xhr.setRequestHeader(key, String(value))
+        })
+        xhr.upload.onprogress = event => {
+          if (!event.lengthComputable) return
+          onProgress(Math.max(0, Math.min(1, event.loaded / event.total)))
+        }
+        xhr.onload = () => {
+          try {
+            const json = JSON.parse(xhr.responseText || '{}')
+            if (xhr.status >= 200 && xhr.status < 300) {
+              onProgress(1)
+              resolve(json)
+              return
+            }
+            resolve({
+              status: 'error',
+              error: json?.error || 'request_failed',
+            })
+          } catch {
+            resolve({status: 'error'})
+          }
+        }
+        xhr.onerror = () => resolve({status: 'error'})
+        xhr.send(data)
       })
-      return await res.json()
     } catch (e) {
       console.log(e)
       return {status: 'error'}
     }
   }
 
+  async function TranscribeChatAudio(uri, name = 'voice.m4a', mime = 'audio/mp4') {
+    try {
+      const token = await AsyncStorage.getItem('jwt')
+      if (!token || !uri) return {status: 'error', error: 'missing_audio'}
+      let apiDomain = (config.apiUrl || '').replace(/\/$/, '')
+      try {
+        const saved = await AsyncStorage.getItem('api_url')
+        if (saved && saved.trim()) apiDomain = saved.replace(/\/$/, '')
+      } catch {
+        // ignore
+      }
+      const data = new FormData()
+      // Same upload path as voice-note attachments (proven working).
+      data.append('file', new File(uri), name || 'voice.m4a')
+      const headers = {
+        ...leagueRequestHeaders(),
+        Authorization: 'Bearer ' + token,
+      }
+      const res = await fetch(apiDomain + '/message/transcribe', {
+        method: 'POST',
+        body: data,
+        headers,
+      })
+      const json = await res.json().catch(() => ({status: 'error'}))
+      if (!res.ok) {
+        return {
+          status: 'error',
+          error: json?.error || 'request_failed',
+          detail: json?.detail,
+        }
+      }
+      return json
+    } catch (e) {
+      console.log(e)
+      return {status: 'error', error: 'request_failed'}
+    }
+  }
+
   async function EnsureDirectConversation(playerId) {
     try {
       return await Post('/message/conversations', {kind: 'direct', playerId})
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function CreateGroupConversation(title, memberIds) {
+    try {
+      return await Post('/message/conversations', {kind: 'group', title, memberIds})
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function SearchChatPlayers(query) {
+    try {
+      return await Get(`/message/players?q=${encodeURIComponent(query)}`)
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function GetBlockedPlayers() {
+    try {
+      return await Get('/message/blocks')
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function BlockPlayer(playerId) {
+    try {
+      return await Post('/message/blocks', {action: 'block', playerId})
+    } catch (e) {
+      console.log(e)
+      return {status: 'error'}
+    }
+  }
+
+  async function UnblockPlayer(playerId) {
+    try {
+      return await Post('/message/blocks', {action: 'unblock', playerId})
     } catch (e) {
       console.log(e)
       return {status: 'error'}
@@ -835,7 +971,13 @@ export const useAccount = () => {
     OpenConversation,
     PostConversation,
     EnsureDirectConversation,
+    CreateGroupConversation,
+    SearchChatPlayers,
+    GetBlockedPlayers,
+    BlockPlayer,
+    UnblockPlayer,
     UploadChatFile,
+    TranscribeChatAudio,
     GetMessageThreads,
     GetMessages,
     GetMessageHistory,

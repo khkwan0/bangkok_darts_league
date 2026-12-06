@@ -37,11 +37,15 @@ export interface Thread {
   other_player_firstname?: string
   other_player_lastname?: string
   other_player_profile_picture?: string
+  other_staff_role?: 'captain' | 'assistant' | null
   conversation_id?: number
   kind?: string
+  photo?: string | null
   pinned?: boolean
   muted?: boolean
   archived?: boolean
+  system_key?: string | null
+  member_count?: number
 }
 
 export interface MessagesProps {
@@ -54,5 +58,7 @@ export interface MessagesProps {
   onMarkAllThreadsRead?: () => void | Promise<void>
   /** Bulk: delete every conversation (confirm in parent) */
   onDeleteAllThreads?: () => void | Promise<void>
+  onGroupMembers?: (thread: Thread) => void
+  onBlockPlayer?: (thread: Thread) => void
   footerBusy?: boolean
 }

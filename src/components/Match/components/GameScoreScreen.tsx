@@ -1131,8 +1131,9 @@ export default function GameScoreScreen({
     if (readOnly) return
     if (!liveBoard || !frame || lock.current || liveBoard.done) return
     clearValueTapStreak()
-    const points = Math.trunc(Number(digits || '0') || 0)
-    if (points <= 0) return
+    if (digits === '') return
+    const points = Math.trunc(Number(digits) || 0)
+    if (points < 0 || points > MAX_X01_VISIT) return
     const throwSide = liveBoard.active
     const playerIds =
       throwSide === 'home' ? frame.homePlayerIds : frame.awayPlayerIds
@@ -1684,11 +1685,11 @@ export default function GameScoreScreen({
                 <KeyCell
                   label={t('x01_enter')}
                   accessibilityLabel={t('x01_enter')}
-                  disabled={done || !ready || typed <= 0}
+                  disabled={done || !ready || digits === ''}
                   onPress={enter}
                   flex={2}
                   fontSize={keyLabelSize + 2}
-                  opacity={typed <= 0 ? 0.55 : 1}
+                  opacity={digits === '' ? 0.55 : 1}
                 />
               </View>
             </View>

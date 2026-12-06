@@ -27,7 +27,8 @@
         "LSApplicationCategoryType": "public.app-category.sports",
         "UIBackgroundModes": ["fetch", "remote-notification"],
         "NSCameraUsageDescription": "Bangkok Darts League uses the camera to take your player profile photo or team logo, and to scan a player QR code when adding someone to a team. For example, you can take a photo of yourself to set as your profile picture.",
-        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to access your microphone",
+        "NSMicrophoneUsageDescription": "Bangkok Darts League uses the microphone so you can record voice messages or convert speech to text in chat.",
+        "NSSpeechRecognitionUsageDescription": "Bangkok Darts League uses speech recognition so you can dictate messages.",
         "NSPhotoLibraryUsageDescription": "Bangkok Darts League uses your photo library so you can choose a profile photo or team logo, attach a picture to a chat, forum post, or support request, or add a photo or video to a league announcement. For example, you can select a photo from your library to use as your profile picture.",
         "LSApplicationQueriesSchemes": ["lineauth2"],
         "CFBundleURLTypes": [
@@ -132,14 +133,14 @@
         {
           "photosPermission": "Bangkok Darts League uses your photo library so you can choose a profile photo or team logo, attach a picture to a chat, forum post, or support request, or add a photo or video to a league announcement. For example, you can select a photo from your library to use as your profile picture.",
           "cameraPermission": "Bangkok Darts League uses the camera to take your player profile photo or team logo, and to scan a player QR code when adding someone to a team. For example, you can take a photo of yourself to set as your profile picture.",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone"
+          "microphonePermission": "Bangkok Darts League uses the microphone so you can record voice messages or convert speech to text in chat."
         }
       ],
       [
         "expo-camera",
         {
           "cameraPermission": "Bangkok Darts League uses the camera to take your player profile photo or team logo, and to scan a player QR code when adding someone to a team. For example, you can take a photo of yourself to set as your profile picture.",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone",
+          "microphonePermission": "Bangkok Darts League uses the microphone so you can record voice messages or convert speech to text in chat.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }

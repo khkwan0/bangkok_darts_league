@@ -8,3 +8,36 @@ yarn.lock
 *.log
 .git/
 
+# Native iOS & Android build caches and generated files
+**/ios/build/
+**/ios/DerivedData/
+**/ios/*.xcworkspace/xcuserdata/
+**/ios/*.xcodeproj/xcuserdata/
+**/android/build/
+**/android/.cxx/
+**/android/app/.cxx/
+**/.gradle/
+
+# Expo & Metro bundler caches
+**/.expo-shared/
+**/web-build/
+
+# Source maps, minified bundles, and logs (huge single-file token traps)
+**/*.map
+**/*.min.js
+**/*.bundle
+**/*.log
+
+# Binary & media assets (fonts, images, animations, local DBs)
+**/assets/fonts/**
+**/*.ttf
+**/*.otf
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.mp4
+**/*.mp3
+**/*.sqlite
+**/*.db
+

@@ -39,7 +39,11 @@ export function ThemedText({
 
   return (
     <Text className={finalClassName} {...rest}>
-      {typeof children === 'object' ? children : t(children as string)}
+      {typeof children === 'object'
+        ? children
+        : // Disable ns/key separators so raw values like "07:39" are not
+          // parsed as i18n namespace "07" / key "39".
+          t(children as string, {nsSeparator: false, keySeparator: false})}
     </Text>
   )
 }

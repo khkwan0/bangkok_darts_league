@@ -18,12 +18,14 @@ import {ExpandablePlayerPhoto} from '@/components/ExpandablePlayerPhoto'
 import config from '@/config'
 import {useLeagueContext} from '@/context/LeagueContext'
 import {useStatsScope} from '@/context/StatsScopeContext'
+import {useAccount} from '@/hooks/useAccount'
 import {useAchievements} from '@/hooks/useAchievements'
 import {useLeague} from '@/hooks/useLeague'
 import {useLeagueSeasonSelection} from '@/hooks/useLeagueSeasonSelection'
 import {useSeason} from '@/hooks/useSeason'
 import {useTabListContentContainerStyle} from '@/hooks/useTabListContentContainerStyle'
 import type {PlayerAchievements} from '@/types/achievements'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import MCI from '@expo/vector-icons/MaterialCommunityIcons'
 import {useRouter} from 'expo-router'
 import {
@@ -36,6 +38,7 @@ import React, {useMemo, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -104,6 +107,7 @@ export default function PlayerStatistics({
 }) {
   const season = useSeason()
   const league = useLeague()
+  const account = useAccount()
   const router = useRouter()
   const {state} = useLeagueContext()
   const {scope} = useStatsScope()
@@ -113,6 +117,7 @@ export default function PlayerStatistics({
   const [doublesStats, setDoublesStats] = useState<any>(null)
   const [matchPerformance, setMatchPerformance] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [openingChat, setOpeningChat] = useState(false)
   const [isDoubleStatsLoading, setIsDoubleStatsLoading] = useState(false)
   const [isMatchPerformanceLoading, setIsMatchPerformanceLoading] =
     useState(false)
@@ -346,6 +351,31 @@ export default function PlayerStatistics({
   }, [stats, homePanels, t])
 
   const total = stats?.Total as StatBucket | undefined
+  const myId = Number(state.user?.id) || 0
+  const canMessage =
+    myId > 0 && Number(playerInfo.player_id) > 0 && Number(playerInfo.player_id) !== myId
+
+  async function openChat() {
+    if (!canMessage || openingChat) return
+    setOpeningChat(true)
+    try {
+      const res = await account.EnsureDirectConversation(playerInfo.player_id)
+      const conversationId = Number(res?.data?.id)
+      if (res?.status !== 'ok' || !(conversationId > 0)) {
+        Alert.alert(t('error'), t('message_send_failed', {defaultValue: 'Could not open chat'}))
+        return
+      }
+      router.push('/messages' as any)
+      setTimeout(() => {
+        router.push(`/messages/c/${conversationId}` as any)
+      }, 200)
+    } catch (error) {
+      console.error(error)
+      Alert.alert(t('error'), t('message_send_failed', {defaultValue: 'Could not open chat'}))
+    } finally {
+      setOpeningChat(false)
+    }
+  }
 
   return (
     <ScrollView
@@ -383,7 +413,7 @@ export default function PlayerStatistics({
               />
             </ExpandablePlayerPhoto>
           </RNView>
-          <RNView style={{flex: 1}}>
+          <RNView style={{flex: 1, minWidth: 0}}>
             <RNText
               numberOfLines={2}
               style={{fontSize: 20, fontWeight: '700', color: colors.text}}>
@@ -436,6 +466,29 @@ export default function PlayerStatistics({
               ) : null}
             </RNView>
           </RNView>
+          {canMessage ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('message', {defaultValue: 'Message'})}
+              disabled={openingChat}
+              onPress={() => void openChat()}
+              style={{
+                marginLeft: 10,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.accent,
+                opacity: openingChat ? 0.7 : 1,
+              }}>
+              {openingChat ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Ionicons name="chatbubble-ellipses" size={22} color="#fff" />
+              )}
+            </Pressable>
+          ) : null}
         </RNView>
       </Surface>
 

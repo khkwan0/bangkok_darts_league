@@ -575,7 +575,8 @@ export function commitX01Visit(
   playerIdx = 0,
 ): X01CommitResult {
   const hit = Math.trunc(Number(points) || 0)
-  if (board.done || hit <= 0 || hit > MAX_X01_VISIT) return {type: 'ignore'}
+  // 0 is a valid visit (three misses); only reject negatives / over-max.
+  if (board.done || hit < 0 || hit > MAX_X01_VISIT) return {type: 'ignore'}
   const side = board.active
   const throwerIdx = Math.max(0, Math.trunc(Number(playerIdx) || 0))
   const current = side === 'home' ? board.home : board.away
@@ -689,7 +690,8 @@ export function commitCountUpVisit(
   points: number,
 ): X01CommitResult {
   const hit = Math.trunc(Number(points) || 0)
-  if (board.done || hit <= 0 || hit > MAX_X01_VISIT) return {type: 'ignore'}
+  // 0 is a valid visit (three misses); only reject negatives / over-max.
+  if (board.done || hit < 0 || hit > MAX_X01_VISIT) return {type: 'ignore'}
   const side = board.active
   const home = side === 'home' ? board.home + hit : board.home
   const away = side === 'away' ? board.away + hit : board.away
