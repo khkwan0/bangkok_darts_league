@@ -358,6 +358,7 @@ export const MatchProvider = (props: any) => {
     Number(state.matchInfo?.home_team_id ?? 0),
     Number(state.matchInfo?.away_team_id ?? 0),
     state.teams,
+    Boolean(state.matchInfo?.is_friendly),
   )
   const viewOnlyAlertAt = React.useRef(0)
 
@@ -1006,7 +1007,15 @@ export const MatchProvider = (props: any) => {
   }
 
   function guardFinalize(teamId: number): boolean {
-    if (canFinalizeForTeam(leagueState.user, teamId)) return true
+    if (
+      canFinalizeForTeam(
+        leagueState.user,
+        teamId,
+        Boolean(state.matchInfo?.is_friendly),
+      )
+    ) {
+      return true
+    }
     Alert.alert(i18n.t('error'), i18n.t('finalize_error_not_authorized'))
     return false
   }
@@ -1145,7 +1154,11 @@ export const MatchProvider = (props: any) => {
         lastSyncAt,
         canEditScoresheet: canEdit,
         canFinalizeTeam: (teamId: number) =>
-          canFinalizeForTeam(leagueState.user, teamId),
+          canFinalizeForTeam(
+            leagueState.user,
+            teamId,
+            Boolean(state.matchInfo?.is_friendly),
+          ),
         ClearFrameWinner,
         FinalizeMatch,
         SocketConnect,

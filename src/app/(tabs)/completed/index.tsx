@@ -236,7 +236,7 @@ export default function CompletedHome() {
                   seasonId={seasonSelection.seasonId}
                   onSelect={seasonSelection.setSeasonId}
                 />
-                <StatsScopeChips />
+                <StatsScopeChips showFriendlies />
               </View>
               <ShowAllMatches onShowAll={isRegular ? handleShowAll : undefined} />
             </>

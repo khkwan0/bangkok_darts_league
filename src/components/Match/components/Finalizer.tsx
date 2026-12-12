@@ -148,7 +148,11 @@ export default function Finalizer({matchInfo}: {matchInfo: any}) {
   }, [localBusy])
 
   function canActForTeam(teamId: number): boolean {
-    return canFinalizeForTeam(state.user, Number(teamId))
+    return canFinalizeForTeam(
+      state.user,
+      Number(teamId),
+      Boolean(matchState.matchInfo?.is_friendly),
+    )
   }
 
   function CanFinalize(_side: string) {

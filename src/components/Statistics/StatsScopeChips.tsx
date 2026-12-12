@@ -9,28 +9,36 @@ const OPTIONS: {id: StatsScope; labelKey: string}[] = [
   {id: 'league', labelKey: 'stats_scope_league'},
   {id: 'cup', labelKey: 'stats_scope_cup'},
   {id: 'both', labelKey: 'stats_scope_both'},
+  {id: 'friendlies', labelKey: 'stats_scope_friendlies'},
 ]
 
 export default function StatsScopeChips({
   hideBoth = false,
+  showFriendlies = false,
 }: {
   hideBoth?: boolean
+  showFriendlies?: boolean
 } = {}) {
   const {scope, setScope} = useStatsScope()
   const isFocused = useIsFocused()
   const {colors} = useTheme()
   const {t} = useTranslation()
-  const options = hideBoth
-    ? OPTIONS.filter(opt => opt.id !== 'both')
-    : OPTIONS
+  const options = OPTIONS.filter(opt => {
+    if (hideBoth && opt.id === 'both') return false
+    if (!showFriendlies && opt.id === 'friendlies') return false
+    return true
+  })
 
   // League standings stays mounted under internal stats and shares this scope.
-  // Only pull "both" back to league while that screen is the one on screen.
+  // Only pull "both" or "friendlies" back to league while that screen is on screen.
   React.useEffect(() => {
-    if (hideBoth && isFocused && scope === 'both') {
+    if (!isFocused) return
+    if (hideBoth && scope === 'both') {
+      setScope('league')
+    } else if (!showFriendlies && scope === 'friendlies') {
       setScope('league')
     }
-  }, [hideBoth, isFocused, scope, setScope])
+  }, [hideBoth, showFriendlies, isFocused, scope, setScope])
 
   return (
     <View className="mb-3">

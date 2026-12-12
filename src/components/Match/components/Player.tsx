@@ -420,6 +420,9 @@ export default function Player({
 
   const isPlayerOnTeam = () => {
     try {
+      if (Boolean(state.matchInfo?.is_friendly) && user?.id != null) {
+        return true
+      }
       const playerList = [
         ...Object.keys(state.teams[awayTeamId]),
         ...Object.keys(state.teams[homeTeamId]),

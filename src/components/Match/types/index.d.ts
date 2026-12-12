@@ -15,6 +15,8 @@ export type MatchInfoDataType = {
   original_date?: string
   /** >0 for cup / tournament fixtures (no division). */
   tournament_id?: number
+  /** True for user-created friendly matches. */
+  is_friendly?: boolean | null
   division_name?: string | null
   /** Cup bracket round (1-based) when tournament_id > 0. */
   round?: number | null

@@ -492,7 +492,7 @@ export default function PlayerStatistics({
         </RNView>
       </Surface>
 
-      <StatsScopeChips />
+      <StatsScopeChips showFriendlies />
       <StickyChipRow
         allLabel={t('all')}
         allSelected={allSeasons}

@@ -160,7 +160,7 @@ export default function CompletedMatchesOther({
             seasonId={seasonId}
             onSelect={setSeasonId}
           />
-          <StatsScopeChips />
+          <StatsScopeChips showFriendlies />
         </View>
       }
       ListEmptyComponent={() =>

@@ -55,6 +55,14 @@ export function parseMatchFormat(raw: unknown): DivisionFormatLite | null {
 
 export type FrameSeriesMode = 'best_of' | 'race_to'
 
+export type FrameSpec = {
+  type: string
+  label?: string
+  noPlayers?: number
+  minPlayers?: number
+  maxPlayers?: number
+}
+
 export type FormatSubsection = {
   frames: number
   type: string
@@ -80,6 +88,8 @@ export type FormatSubsection = {
   showScore?: boolean
   /** From game type: show Win button. */
   showWin?: boolean
+  /** Optional per-game overrides when games within a section differ. */
+  frameSpecs?: FrameSpec[]
 }
 
 export type ScoreSheetStatFlags = {
@@ -462,6 +472,30 @@ export function resolveFormatSubsections(raw: unknown): FormatSubsection[] {
           ...(showClose != null ? {showClose} : {}),
           ...(showScore != null ? {showScore} : {}),
           ...(showWin != null ? {showWin} : {}),
+          frameSpecs: Array.isArray(section.frameSpecs)
+            ? section.frameSpecs
+                .filter(
+                  (s): s is Record<string, unknown> =>
+                    Boolean(s) && typeof s === 'object',
+                )
+                .map(s => {
+                  const np = Number(
+                    s.minPlayers ?? s.min_players ?? s.noPlayers ?? s.no_players,
+                  )
+                  const mx = Number(s.maxPlayers ?? s.max_players)
+                  return {
+                    type: String(s.type ?? ''),
+                    label: s.label ? String(s.label) : undefined,
+                    noPlayers:
+                      Number.isFinite(np) && np > 0 ? Math.trunc(np) : undefined,
+                    minPlayers:
+                      Number.isFinite(np) && np > 0 ? Math.trunc(np) : undefined,
+                    maxPlayers:
+                      Number.isFinite(mx) && mx > 0 ? Math.trunc(mx) : undefined,
+                  }
+                })
+                .filter(s => Boolean(s.type))
+            : undefined,
         }
       })
       .filter(section => section.frames > 0)

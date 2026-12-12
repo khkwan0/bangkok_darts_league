@@ -131,7 +131,7 @@ export function QuickActionsContent({
   )
 
   const visibleIds = React.useMemo(() => {
-    return actionIds.filter(id => {
+    const filtered = actionIds.filter(id => {
       if (id === 'admin') return isLeagueAdmin(user)
       if (id === 'predictions') return state.predictionsEnabled
       if (id === 'weeklies') return state.weekliesEnabled !== false
@@ -140,6 +140,16 @@ export function QuickActionsContent({
       if (id === 'logout') return loggedIn
       return true
     })
+    if (filtered.includes('create_friendly')) return filtered
+    const aiIdx = filtered.indexOf('ai_assistant')
+    if (aiIdx >= 0) {
+      return [
+        ...filtered.slice(0, aiIdx + 1),
+        'create_friendly' as const,
+        ...filtered.slice(aiIdx + 1),
+      ]
+    }
+    return ['create_friendly' as const, ...filtered]
   }, [
     actionIds,
     user,
@@ -188,6 +198,9 @@ export function QuickActionsContent({
         break
       case 'tournaments':
         go('/(tabs)/(index)/cups')
+        break
+      case 'create_friendly':
+        go('/Settings/CreateFriendly')
         break
       case 'statistics':
         go('/statistics')

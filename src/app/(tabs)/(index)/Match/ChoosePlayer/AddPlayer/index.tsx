@@ -270,12 +270,14 @@ const AddPlayer = props => {
 
   async function HandleSelect(playerId = 0, nickname = '', newplayer = false) {
     try {
-      const res = await teams.AddExistingPlayerToTeam(
-        side === 'home'
-          ? state.matchInfo.home_team_id
-          : state.matchInfo.away_team_id,
-        playerId,
-      )
+      if (!state.matchInfo?.is_friendly) {
+        await teams.AddExistingPlayerToTeam(
+          side === 'home'
+            ? state.matchInfo.home_team_id
+            : state.matchInfo.away_team_id,
+          playerId,
+        )
+      }
       UpdateFramePlayers(
         frameIndex,
         side,

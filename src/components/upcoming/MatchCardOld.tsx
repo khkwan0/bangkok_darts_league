@@ -488,6 +488,7 @@ export default function MatchCardOld({
   )
 
   const isTournament = Number(matchInfo.tournament_id) > 0
+  const isFriendly = Boolean(matchInfo.is_friendly)
   const cupTier = getCupTierTheme(matchInfo.stage_key)
   const cupBannerLabel = formatCupBannerLabel({
     round: matchInfo.round,
@@ -700,6 +701,14 @@ export default function MatchCardOld({
           })}>
             <View style={styles.metaRow}>
               <View style={styles.chipsWrap}>
+                {isFriendly ? (
+                  <Chip
+                    icon="handshake-outline"
+                    label={t('friendly_badge')}
+                    color="#10B981"
+                    background="rgba(16, 185, 129, 0.16)"
+                  />
+                ) : null}
                 {bothConfirmed ? (
                   <Chip
                     icon="check-decagram"

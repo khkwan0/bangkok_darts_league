@@ -476,6 +476,7 @@ export default function MatchCard({
   )
 
   const isTournament = Number(matchInfo.tournament_id) > 0
+  const isFriendly = Boolean(matchInfo.is_friendly)
   const divisionName = String(matchInfo.division_name || '').trim()
   const cupBannerLabel = formatCupBannerLabel({
     round: matchInfo.round,
@@ -575,10 +576,17 @@ export default function MatchCard({
               ) : null}
 
               <View style={isTournament ? {paddingTop: 14} : null}>
-              {(!isTournament && divisionName) || bothConfirmed ? (
+              {(!isTournament && (isFriendly || divisionName)) || bothConfirmed ? (
                 <View style={styles.metaRow}>
                   <View style={styles.chipsWrap}>
-                    {!isTournament && divisionName ? (
+                    {isFriendly ? (
+                      <Chip
+                        icon="handshake-outline"
+                        label={t('friendly_badge')}
+                        color="#10B981"
+                        background="rgba(16, 185, 129, 0.16)"
+                      />
+                    ) : !isTournament && divisionName ? (
                       <Chip
                         icon="shield-outline"
                         label={divisionName}

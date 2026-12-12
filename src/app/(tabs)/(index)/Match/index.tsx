@@ -346,15 +346,23 @@ export default function ScoreSheet({
           gameTypeFlagsByCode[section.type],
         )
         for (let i = 0; i < section.frames; i++) {
+          const spec = section.frameSpecs?.[i]
+          const frameType = spec?.type || section.type
+          const frameMinPlayers = resolveNoPlayers(
+            frameType,
+            noPlayersByType,
+            spec?.minPlayers ?? spec?.noPlayers ?? minPlayers,
+          )
+          const frameMaxPlayers = spec?.maxPlayers ?? Math.max(maxPlayers, frameMinPlayers)
           const _frame: FrameType = hydrateFrameLegs({
             frameNumber: frameNumber,
             section: sectionCount,
             mfpp: section.mfpp,
-            type: section.type,
-            label: section.label || section.type,
-            noPlayers: minPlayers,
-            minPlayers,
-            maxPlayers,
+            type: frameType,
+            label: spec?.label || section.label || frameType,
+            noPlayers: frameMinPlayers,
+            minPlayers: frameMinPlayers,
+            maxPlayers: frameMaxPlayers,
             valuePerLeg: section.valuePerLeg ?? 1,
             games,
             seriesMode,

@@ -96,6 +96,7 @@ export default function FirstBreak() {
       Alert.alert(t('user_not_logged_in'))
       return false
     }
+    if (Boolean(state.matchInfo?.is_friendly)) return true
     try {
       const {home_team_id: homeTeamId, away_team_id: awayTeamId} =
         state.matchInfo

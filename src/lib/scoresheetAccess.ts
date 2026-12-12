@@ -18,19 +18,26 @@ function onTeam(user: AccessUser, teamId: number, rosters: MatchRosters): boolea
   return roster != null && Object.prototype.hasOwnProperty.call(roster, String(user.id))
 }
 
-/** Players on either team, league admins and super admins. */
+/** Players on either team, league admins and super admins (or any user for friendlies). */
 export function canEditScoresheet(
   user: AccessUser,
   homeTeamId: number,
   awayTeamId: number,
   rosters: MatchRosters,
+  isFriendly = false,
 ): boolean {
+  if (isFriendly && user?.id) return true
   if (isLeagueAdmin(user)) return true
   return onTeam(user, homeTeamId, rosters) || onTeam(user, awayTeamId, rosters)
 }
 
-/** That team's captain (2) or assistant (1), or a league/super admin. */
-export function canFinalizeForTeam(user: AccessUser, teamId: number): boolean {
+/** That team's captain (2) or assistant (1), or a league/super admin (or any user for friendlies). */
+export function canFinalizeForTeam(
+  user: AccessUser,
+  teamId: number,
+  isFriendly = false,
+): boolean {
+  if (isFriendly && user?.id) return true
   if (isLeagueAdmin(user)) return true
   const role = user?.teams?.find(team => Number(team.id) === Number(teamId))?.team_role_id
   return role === 1 || role === 2
